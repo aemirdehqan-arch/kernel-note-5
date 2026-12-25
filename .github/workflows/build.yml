@@ -1,0 +1,38 @@
+name: kernel
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex libssl-dev
+          mkdir clang
+          curl -fL https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android12-release/clang-r416183b.tar.gz | tar xz -C clang
+          G=https://github.com/LineageOS/android_prebuilts_gcc_linux-x86
+          git clone --depth 1 -b lineage-19.1 ${G}_aarch64_aarch64-linux-android-4.9 gcc64
+          git clone --depth 1 -b lineage-19.1 ${G}_arm_arm-linux-androideabi-4.9 gcc32
+      - name: Source
+        run: git clone --depth 1 -b noblelte-v1.0 https://github.com/Haldexx/android_kernel_samsung_universal7420 kernel
+      - name: Find OC tables
+        run: |
+          cd kernel
+          grep -rnE "2100000|APLL_ATLAS_FREQ|asv_voltage_7420|L[0-9]+ +2[01]00" drivers arch/arm64 include > ../oc.txt || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oc-info
+          path: oc.txt
+      - name: Build
+        run: |
+          export PATH=$PWD/clang/bin:$PWD/gcc64/bin:$PWD/gcc32/bin:$PATH
+          zcat config.gz > kernel/.config
+          cd kernel
+          M="ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- CROSS_COMPILE_ARM32=arm-linux-androideabi- HOSTCFLAGS=-fcommon"
+          make $M olddefconfig
+          make $M -j$(nproc) Image
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Image
+          path: kernel/arch/arm64/boot/Image
