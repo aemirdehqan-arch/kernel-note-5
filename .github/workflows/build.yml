@@ -18,6 +18,11 @@ jobs:
         run: git clone --depth 1 -b noblelte-v1.0 https://github.com/Haldexx/android_kernel_samsung_universal7420 kernel
       - name: Fix include
         run: sed -i 's|<secos_booster.h>|"secos_booster.h"|' kernel/drivers/gud/gud-exynos7420/sec-os-booster/sec_os_booster.c
+      - name: Overclock 2.5
+        run: |
+          F=kernel/drivers/cpufreq/exynos7420-atlas-cpufreq.c
+          sed -i 's/max_support_idx_CA57 = L4;/max_support_idx_CA57 = L0;/' $F
+          grep -n 'max_support_idx_CA57 = L0;' $F
       - name: Build
         run: |
           export PATH=$PWD/clang/bin:$PWD/gcc64/bin:$PWD/gcc32/bin:$PATH
@@ -25,8 +30,8 @@ jobs:
           cd kernel
           M="ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- CROSS_COMPILE_ARM32=arm-linux-androideabi- HOSTCFLAGS=-fcommon"
           make $M olddefconfig
-          make $M -k -j$(nproc) Image
+          make $M -j$(nproc) Image
       - uses: actions/upload-artifact@v4
         with:
-          name: Image
+          name: Image-oc
           path: kernel/arch/arm64/boot/Image
