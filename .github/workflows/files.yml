@@ -1,0 +1,14 @@
+name: files
+on: workflow_dispatch
+jobs:
+  files:
+    runs-on: ubuntu-22.04
+    steps:
+      - run: git clone --depth 1 -b noblelte-v1.0 https://github.com/Haldexx/android_kernel_samsung_universal7420 kernel
+      - run: |
+          cd kernel
+          find arch/arm64/mach-exynos drivers/cpufreq drivers/clk drivers/soc drivers/thermal arch/arm64/boot/dts include -type f \( -name '*7420*' -o -name 'asv*' -o -name 'exynos-mp*' -o -name 'exynos_thermal*' \) ! -name '*.o' | tar czf ../oc-src.tar.gz -T -
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oc-src
+          path: oc-src.tar.gz
