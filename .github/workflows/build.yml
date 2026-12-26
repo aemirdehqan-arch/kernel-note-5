@@ -16,14 +16,8 @@ jobs:
           git clone --depth 1 -b lineage-19.1 ${G}_arm_arm-linux-androideabi-4.9 gcc32
       - name: Source
         run: git clone --depth 1 -b noblelte-v1.0 https://github.com/Haldexx/android_kernel_samsung_universal7420 kernel
-      - name: Find OC tables
-        run: |
-          cd kernel
-          grep -rnE "2100000|APLL_ATLAS_FREQ|asv_voltage_7420|L[0-9]+ +2[01]00" drivers arch/arm64 include > ../oc.txt || true
-      - uses: actions/upload-artifact@v4
-        with:
-          name: oc-info
-          path: oc.txt
+      - name: Fix include
+        run: sed -i 's|<secos_booster.h>|"secos_booster.h"|' kernel/drivers/gud/gud-exynos7420/sec-os-booster/sec_os_booster.c
       - name: Build
         run: |
           export PATH=$PWD/clang/bin:$PWD/gcc64/bin:$PWD/gcc32/bin:$PATH
@@ -31,7 +25,7 @@ jobs:
           cd kernel
           M="ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- CROSS_COMPILE_ARM32=arm-linux-androideabi- HOSTCFLAGS=-fcommon"
           make $M olddefconfig
-          make $M -j$(nproc) Image
+          make $M -k -j$(nproc) Image
       - uses: actions/upload-artifact@v4
         with:
           name: Image
